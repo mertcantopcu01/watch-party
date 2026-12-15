@@ -47,6 +47,12 @@ function connectWebSocket(password) {
     };
 }
 
+function toProxyUrl(rawUrl) {
+    if (!rawUrl) return "";
+    if (rawUrl.startsWith("/proxy?")) return rawUrl;
+    return `/proxy?url=${encodeURIComponent(rawUrl)}`;
+}
+
 function handleIncomingMessage(msg) {
     if (msg.type === "users") {
         userCountEl.textContent = `${msg.userCount} kişi`;
@@ -61,8 +67,8 @@ function handleIncomingMessage(msg) {
     isRemoteAction = true;
     try {
         if (msg.type === "sync_state") {
-            if (msg.videoUrl && video.src !== msg.videoUrl) {
-                video.src = msg.videoUrl;
+            if (msg.videoUrl && videoUrlInput.value !== msg.videoUrl) {
+                video.src = toProxyUrl(msg.videoUrl);
                 videoUrlInput.value = msg.videoUrl;
             }
             if (Math.abs(video.currentTime - msg.time) > 1.5) {
@@ -74,7 +80,7 @@ function handleIncomingMessage(msg) {
                 video.pause();
             }
         } else if (msg.type === "change_video") {
-            video.src = msg.videoUrl;
+            video.src = toProxyUrl(msg.videoUrl);
             videoUrlInput.value = msg.videoUrl;
             video.currentTime = 0;
             video.pause();

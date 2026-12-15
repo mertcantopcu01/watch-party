@@ -10,10 +10,15 @@ import io.ktor.server.plugins.contentnegotiation.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.websocket.*
+import io.ktor.utils.io.*
 import io.ktor.websocket.*
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.seconds
 
@@ -69,10 +74,49 @@ fun Application.module() {
     val sessions = ConcurrentHashMap.newKeySet<DefaultWebSocketServerSession>()
     val roomState = RoomState()
     val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    val httpClient = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build()
 
     routing {
         get("/health") {
             call.respondText("OK", ContentType.Text.Plain)
+        }
+
+        get("/proxy") {
+            val targetUrl = call.request.queryParameters["url"]
+            if (targetUrl.isNullOrBlank() || (!targetUrl.startsWith("https://") && !targetUrl.startsWith("http://"))) {
+                call.respond(HttpStatusCode.BadRequest, "Gecersiz URL")
+                return@get
+            }
+
+            val reqBuilder = HttpRequest.newBuilder().uri(URI.create(targetUrl)).GET()
+            call.request.headers[HttpHeaders.Range]?.let { reqBuilder.header("Range", it) }
+
+            val upstream = httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofInputStream())
+            val status = HttpStatusCode.fromValue(upstream.statusCode())
+
+            upstream.headers().firstValue("content-type").ifPresent {
+                call.response.headers.append(HttpHeaders.ContentType, it)
+            }
+            upstream.headers().firstValue("content-range").ifPresent {
+                call.response.headers.append(HttpHeaders.ContentRange, it)
+            }
+            upstream.headers().firstValue("accept-ranges").ifPresent {
+                call.response.headers.append(HttpHeaders.AcceptRanges, it)
+            }
+            upstream.headers().firstValue("content-length").ifPresent {
+                call.response.headers.append(HttpHeaders.ContentLength, it)
+            }
+
+            call.respondBytesWriter(status = status) {
+                upstream.body().use { input ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read == -1) break
+                        writeFully(buffer, 0, read)
+                    }
+                }
+            }
         }
 
         staticResources("/", "static") {
