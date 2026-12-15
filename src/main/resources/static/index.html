@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bizim Sinema - Watch Party</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="join-modal" class="modal">
+        <div class="modal-card">
+            <h2>🎬 Bizim Sinema</h2>
+            <p>Odaya katılmak için adını ve (varsa) oda şifresini gir.</p>
+            <input type="text" id="username-input" placeholder="Adın (ör. Mert)" maxlength="20">
+            <input type="password" id="password-input" placeholder="Oda Şifresi (yoksa boş bırak)">
+            <button id="join-btn">Odaya Katıl</button>
+            <p id="join-error" class="error"></p>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <header>
+            <div class="logo">🎬 Bizim Sinema</div>
+            <div class="status-bar">
+                <span id="connection-status" class="badge offline">Bağlı değil</span>
+                <span id="user-count" class="badge">0 kişi</span>
+            </div>
+        </header>
+
+        <main>
+            <section class="player-section">
+                <div class="video-controls-top">
+                    <input type="url" id="video-url-input" placeholder="Cloudflare R2 film linkini buraya yapıştır (.mp4 / .webm)">
+                    <button id="load-video-btn">Filmi Yükle</button>
+                </div>
+                <div class="video-wrapper">
+                    <video id="video-player" controls playsinline>
+                        Tarayıcın video oynatmayı desteklemiyor.
+                    </video>
+                </div>
+            </section>
+
+            <aside class="chat-section">
+                <div class="chat-header">💬 Sohbet</div>
+                <div id="chat-messages" class="chat-messages"></div>
+                <form id="chat-form" class="chat-input-area">
+                    <input type="text" id="chat-input" placeholder="Mesaj yaz..." autocomplete="off">
+                    <button type="submit">Gönder</button>
+                </form>
+            </aside>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
