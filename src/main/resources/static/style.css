@@ -291,6 +291,7 @@ video {
     border: 1px solid #2a2a35;
     background: #0f0f13;
     color: #fff;
+    font-size: 16px;
 }
 
 .modal {
@@ -325,6 +326,7 @@ video {
     border: 1px solid #2a2a35;
     background: #0f0f13;
     color: #fff;
+    font-size: 16px;
 }
 
 .error {
