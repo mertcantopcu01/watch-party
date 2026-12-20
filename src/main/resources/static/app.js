@@ -6,9 +6,11 @@ const joinError = document.getElementById("join-error");
 
 const connectionStatus = document.getElementById("connection-status");
 const userCountEl = document.getElementById("user-count");
+const usersDropdown = document.getElementById("users-dropdown");
 const videoUrlInput = document.getElementById("video-url-input");
 const loadVideoBtn = document.getElementById("load-video-btn");
 const video = document.getElementById("video-player");
+const ytPlayerContainer = document.getElementById("yt-player");
 
 const chatMessages = document.getElementById("chat-messages");
 const chatForm = document.getElementById("chat-form");
@@ -19,10 +21,78 @@ const cinemaExitBtn = document.getElementById("cinema-exit-btn");
 let ws = null;
 let username = "Misafir";
 let isRemoteAction = false;
+let currentMode = "mp4"; // "mp4" | "youtube"
+let ytPlayer = null;
+let ytReady = false;
+let pendingYtVideoId = null;
+
+function extractYouTubeId(url) {
+    if (!url) return null;
+    const match = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+    return match ? match[1] : null;
+}
+
+window.onYouTubeIframeAPIReady = function () {
+    ytReady = true;
+    if (pendingYtVideoId) {
+        initOrLoadYouTube(pendingYtVideoId);
+        pendingYtVideoId = null;
+    }
+};
+
+function initOrLoadYouTube(videoId) {
+    if (!ytReady) {
+        pendingYtVideoId = videoId;
+        return;
+    }
+    if (ytPlayer) {
+        ytPlayer.cueVideoById(videoId);
+        return;
+    }
+    ytPlayer = new YT.Player("yt-player", {
+        videoId: videoId,
+        playerVars: { rel: 0, modestbranding: 1 },
+        events: {
+            onStateChange: (event) => {
+                if (isRemoteAction) return;
+                const t = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+                if (event.data === YT.PlayerState.PLAYING) {
+                    sendSync("play", { time: t });
+                } else if (event.data === YT.PlayerState.PAUSED) {
+                    sendSync("pause", { time: t });
+                }
+            }
+        }
+    });
+}
+
+function loadMedia(rawUrl) {
+    const ytId = extractYouTubeId(rawUrl);
+    if (ytId) {
+        currentMode = "youtube";
+        video.pause();
+        video.classList.add("hidden");
+        ytPlayerContainer.classList.remove("hidden");
+        initOrLoadYouTube(ytId);
+    } else {
+        currentMode = "mp4";
+        if (ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo();
+        ytPlayerContainer.classList.add("hidden");
+        video.classList.remove("hidden");
+        video.src = toProxyUrl(rawUrl);
+    }
+}
+
+function getActiveTime() {
+    if (currentMode === "youtube" && ytPlayer && ytPlayer.getCurrentTime) {
+        return ytPlayer.getCurrentTime() || 0;
+    }
+    return video.src ? (video.currentTime || 0) : -1;
+}
 
 function connectWebSocket(password) {
     const protocol = location.protocol === "https:" ? "wss:" : "ws:";
-    const url = `${protocol}//${location.host}/ws?password=${encodeURIComponent(password)}`;
+    const url = `${protocol}//${location.host}/ws?password=${encodeURIComponent(password)}&username=${encodeURIComponent(username)}`;
     ws = new WebSocket(url);
 
     ws.onopen = () => {
@@ -55,9 +125,16 @@ function toProxyUrl(rawUrl) {
     return `/proxy?url=${encodeURIComponent(rawUrl)}`;
 }
 
+function updateUsersUI(count, users) {
+    userCountEl.textContent = `${count} kişi ▾`;
+    if (Array.isArray(users) && users.length > 0) {
+        usersDropdown.innerHTML = users.map(u => `<div>👤 ${u.replace(/</g, "&lt;")}</div>`).join("");
+    }
+}
+
 function handleIncomingMessage(msg) {
     if (msg.type === "users") {
-        userCountEl.textContent = `${msg.userCount} kişi`;
+        updateUsersUI(msg.userCount, msg.users);
         return;
     }
 
@@ -69,40 +146,56 @@ function handleIncomingMessage(msg) {
     isRemoteAction = true;
     try {
         if (msg.type === "sync_state") {
+            updateUsersUI(msg.userCount, msg.users);
             if (msg.videoUrl && videoUrlInput.value !== msg.videoUrl) {
-                video.src = toProxyUrl(msg.videoUrl);
+                loadMedia(msg.videoUrl);
                 videoUrlInput.value = msg.videoUrl;
             }
-            if (Math.abs(video.currentTime - msg.time) > 1.5) {
-                video.currentTime = msg.time;
-            }
-            if (msg.isPlaying) {
-                video.play().catch(() => {});
+            if (currentMode === "youtube" && ytPlayer && ytPlayer.seekTo) {
+                ytPlayer.seekTo(msg.time, true);
+                if (msg.isPlaying) ytPlayer.playVideo();
+                else ytPlayer.pauseVideo();
             } else {
-                video.pause();
+                if (Math.abs(video.currentTime - msg.time) > 1.5) {
+                    video.currentTime = msg.time;
+                }
+                if (msg.isPlaying) video.play().catch(() => {});
+                else video.pause();
             }
         } else if (msg.type === "change_video") {
-            video.src = toProxyUrl(msg.videoUrl);
+            loadMedia(msg.videoUrl);
             videoUrlInput.value = msg.videoUrl;
-            video.currentTime = 0;
-            video.pause();
-            document.body.classList.add("cinema-mode");
+            if (currentMode === "mp4") {
+                video.currentTime = 0;
+                video.pause();
+            }
+            enterCinemaMode();
             addSystemMessage(`${msg.sender} yeni bir film yükledi.`);
         } else if (msg.type === "play") {
-            if (Math.abs(video.currentTime - msg.time) > 1.0) {
-                video.currentTime = msg.time;
+            if (currentMode === "youtube" && ytPlayer && ytPlayer.playVideo) {
+                if (Math.abs((ytPlayer.getCurrentTime() || 0) - msg.time) > 1.5) ytPlayer.seekTo(msg.time, true);
+                ytPlayer.playVideo();
+            } else {
+                if (Math.abs(video.currentTime - msg.time) > 1.0) video.currentTime = msg.time;
+                video.play().catch(() => {});
             }
-            video.play().catch(() => {});
         } else if (msg.type === "pause") {
-            video.currentTime = msg.time;
-            video.pause();
+            if (currentMode === "youtube" && ytPlayer && ytPlayer.pauseVideo) {
+                ytPlayer.seekTo(msg.time, true);
+                ytPlayer.pauseVideo();
+            } else {
+                video.currentTime = msg.time;
+                video.pause();
+            }
         } else if (msg.type === "seek") {
-            if (Math.abs(video.currentTime - msg.time) > 1.0) {
+            if (currentMode === "youtube" && ytPlayer && ytPlayer.seekTo) {
+                ytPlayer.seekTo(msg.time, true);
+            } else if (Math.abs(video.currentTime - msg.time) > 1.0) {
                 video.currentTime = msg.time;
             }
         }
     } finally {
-        setTimeout(() => { isRemoteAction = false; }, 150);
+        setTimeout(() => { isRemoteAction = false; }, 200);
     }
 }
 
@@ -140,26 +233,53 @@ video.addEventListener("seeked", () => {
     if (!isRemoteAction) sendSync("seek", { time: video.currentTime });
 });
 
+function enterCinemaMode() {
+    document.body.classList.add("cinema-mode");
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+    }
+}
+
+function exitCinemaMode() {
+    document.body.classList.remove("cinema-mode");
+    if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+    }
+}
+
 chatForm.addEventListener("submit", (e) => {
     e.preventDefault();
     const text = chatInput.value.trim();
     if (!text) return;
-    const currentVideoTime = video.src ? (video.currentTime || 0) : -1;
-    sendSync("chat", { text, time: currentVideoTime });
+    sendSync("chat", { text, time: getActiveTime() });
     chatInput.value = "";
 });
 
-cinemaBtn.addEventListener("click", () => {
-    document.body.classList.toggle("cinema-mode");
+userCountEl.addEventListener("click", (e) => {
+    e.stopPropagation();
+    usersDropdown.classList.toggle("hidden");
 });
 
-cinemaExitBtn.addEventListener("click", () => {
-    document.body.classList.remove("cinema-mode");
+document.addEventListener("click", () => {
+    usersDropdown.classList.add("hidden");
+});
+
+cinemaBtn.addEventListener("click", () => {
+    if (document.body.classList.contains("cinema-mode")) exitCinemaMode();
+    else enterCinemaMode();
+});
+
+cinemaExitBtn.addEventListener("click", exitCinemaMode);
+
+document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement) {
+        document.body.classList.remove("cinema-mode");
+    }
 });
 
 document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-        document.body.classList.remove("cinema-mode");
+        exitCinemaMode();
     }
 });
 
@@ -176,13 +296,14 @@ function formatVideoTime(seconds) {
 
 function addChatMessage(sender, text, videoTime) {
     const div = document.createElement("div");
-    div.className = "chat-msg";
+    div.className = "chat-msg flash-green";
     const timeStr = formatVideoTime(videoTime);
     div.innerHTML = `${timeStr ? `<span class="timestamp">[${timeStr}]</span>` : ""}<span class="sender"></span><span class="text"></span>`;
     div.querySelector(".sender").textContent = sender + ":";
     div.querySelector(".text").textContent = text;
     chatMessages.appendChild(div);
     chatMessages.scrollTop = chatMessages.scrollHeight;
+    setTimeout(() => div.classList.remove("flash-green"), 1000);
 }
 
 function addSystemMessage(text) {

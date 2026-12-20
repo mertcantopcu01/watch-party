@@ -30,7 +30,8 @@ data class SyncMessage(
     val isPlaying: Boolean = false,
     val sender: String = "",
     val text: String = "",
-    val userCount: Int = 0
+    val userCount: Int = 0,
+    val users: List<String> = emptyList()
 )
 
 class RoomState {
@@ -71,7 +72,7 @@ fun Application.module() {
     }
 
     val roomPassword = System.getenv("ROOM_PASSWORD")?.takeIf { it.isNotBlank() }
-    val sessions = ConcurrentHashMap.newKeySet<DefaultWebSocketServerSession>()
+    val sessions = ConcurrentHashMap<DefaultWebSocketServerSession, String>()
     val roomState = RoomState()
     val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     val httpClient = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build()
@@ -128,28 +129,31 @@ fun Application.module() {
 
         webSocket("/ws") {
             val password = call.request.queryParameters["password"]
+            val username = call.request.queryParameters["username"]?.takeIf { it.isNotBlank() } ?: "Misafir"
             if (roomPassword != null && password != roomPassword) {
                 close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "Yanlis sifre"))
                 return@webSocket
             }
 
-            sessions.add(this)
+            sessions[this] = username
             try {
+                val userList = sessions.values.toList()
                 // Send current room state to the newly joined user
                 val initialState = SyncMessage(
                     type = "sync_state",
                     time = roomState.estimatedCurrentTime(),
                     videoUrl = roomState.videoUrl,
                     isPlaying = roomState.isPlaying,
-                    userCount = sessions.size
+                    userCount = sessions.size,
+                    users = userList
                 )
                 send(json.encodeToString(initialState))
 
-                // Notify everyone of updated user count
+                // Notify everyone of updated user count and list
                 val userCountMsg = json.encodeToString(
-                    SyncMessage(type = "users", userCount = sessions.size)
+                    SyncMessage(type = "users", userCount = sessions.size, users = userList)
                 )
-                sessions.forEach { it.send(userCountMsg) }
+                sessions.keys.forEach { it.send(userCountMsg) }
 
                 for (frame in incoming) {
                     if (frame !is Frame.Text) continue
@@ -169,7 +173,7 @@ fun Application.module() {
                     }
 
                     val outgoing = json.encodeToString(msg)
-                    sessions.forEach { session ->
+                    sessions.keys.forEach { session ->
                         if (session != this || msg.type == "chat" || msg.type == "change_video") {
                             runCatching { session.send(outgoing) }
                         }
@@ -177,10 +181,11 @@ fun Application.module() {
                 }
             } finally {
                 sessions.remove(this)
+                val userList = sessions.values.toList()
                 val userCountMsg = json.encodeToString(
-                    SyncMessage(type = "users", userCount = sessions.size)
+                    SyncMessage(type = "users", userCount = sessions.size, users = userList)
                 )
-                sessions.forEach { runCatching { it.send(userCountMsg) } }
+                sessions.keys.forEach { runCatching { it.send(userCountMsg) } }
             }
         }
     }

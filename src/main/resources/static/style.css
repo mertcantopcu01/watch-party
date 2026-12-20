@@ -104,6 +104,59 @@ body.cinema-mode .cinema-exit-btn {
     font-family: monospace;
 }
 
+.chat-msg {
+    transition: background-color 1s ease;
+}
+
+.chat-msg.flash-green {
+    background-color: #166534;
+}
+
+.users-dropdown-wrapper {
+    position: relative;
+}
+
+.btn-users {
+    background: #2a2a35;
+    color: #f1f1f1;
+    border: none;
+    cursor: pointer;
+    font-size: 0.85rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+}
+
+.btn-users:hover {
+    background: #3a3a48;
+}
+
+.users-dropdown {
+    position: absolute;
+    right: 0;
+    top: 115%;
+    background: #18181f;
+    border: 1px solid #2a2a35;
+    border-radius: 10px;
+    padding: 8px 12px;
+    min-width: 150px;
+    z-index: 60;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.88rem;
+}
+
+.users-dropdown.hidden,
+.hidden {
+    display: none !important;
+}
+
+#yt-player {
+    width: 100%;
+    height: 100%;
+}
+
 .badge {
     padding: 4px 10px;
     border-radius: 999px;

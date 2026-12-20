@@ -25,20 +25,24 @@
             <div class="status-bar">
                 <button id="cinema-btn" class="btn-secondary">🎥 Sinema Modu</button>
                 <span id="connection-status" class="badge offline">Bağlı değil</span>
-                <span id="user-count" class="badge">0 kişi</span>
+                <div class="users-dropdown-wrapper">
+                    <button id="user-count" class="badge btn-users">0 kişi ▾</button>
+                    <div id="users-dropdown" class="users-dropdown hidden"></div>
+                </div>
             </div>
         </header>
 
         <main>
             <section class="player-section">
                 <div class="video-controls-top">
-                    <input type="url" id="video-url-input" placeholder="Cloudflare R2 film linkini buraya yapıştır (.mp4 / .webm)">
+                    <input type="url" id="video-url-input" placeholder="Film linkini (.mp4) veya YouTube linkini buraya yapıştır">
                     <button id="load-video-btn">Filmi Yükle</button>
                 </div>
                 <div class="video-wrapper">
                     <video id="video-player" controls playsinline>
                         Tarayıcın video oynatmayı desteklemiyor.
                     </video>
+                    <div id="yt-player" class="hidden"></div>
                 </div>
             </section>
 
@@ -53,6 +57,7 @@
         </main>
     </div>
 
+    <script src="https://www.youtube.com/iframe_api"></script>
     <script src="app.js"></script>
 </body>
 </html>
