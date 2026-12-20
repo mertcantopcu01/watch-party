@@ -9,14 +9,17 @@ body {
     background: #0f0f13;
     color: #f1f1f1;
     height: 100vh;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
 }
 
 .app-container {
     display: flex;
     flex-direction: column;
     height: 100vh;
+    height: 100dvh;
 }
 
 header {
@@ -330,7 +333,74 @@ video {
     min-height: 1.2em;
 }
 
-@media (max-width: 850px) {
-    main { flex-direction: column; }
-    .chat-section { max-width: 100%; height: 260px; border-left: none; border-top: 1px solid #2a2a35; }
+@media (max-width: 850px) and (orientation: portrait) {
+    header {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px 12px;
+    }
+    .status-bar {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .btn-secondary {
+        padding: 5px 8px;
+        font-size: 0.78rem;
+    }
+    main {
+        flex-direction: column;
+    }
+    .player-section {
+        flex: none;
+        padding: 10px;
+    }
+    .video-wrapper {
+        max-height: 36dvh;
+    }
+    video {
+        max-height: 36dvh;
+    }
+    .chat-section {
+        flex: 1;
+        min-height: 0;
+        max-width: 100%;
+        border-left: none;
+        border-top: 1px solid #2a2a35;
+    }
+}
+
+@media (max-height: 550px) and (orientation: landscape) {
+    header {
+        padding: 6px 12px;
+    }
+    .player-section {
+        padding: 6px;
+    }
+    .chat-section {
+        min-width: 220px;
+        max-width: 250px;
+    }
+    .chat-header {
+        padding: 8px 12px;
+        font-size: 0.9rem;
+    }
+    .chat-messages {
+        padding: 8px 10px;
+        gap: 6px;
+    }
+    .chat-msg {
+        padding: 6px 8px;
+        font-size: 0.8rem;
+    }
+    .chat-input-area {
+        padding: 8px;
+    }
+    .chat-input-area input {
+        padding: 6px 8px;
+        font-size: 0.85rem;
+    }
+    .chat-input-area button {
+        padding: 6px 10px;
+        font-size: 0.85rem;
+    }
 }

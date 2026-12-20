@@ -248,12 +248,19 @@ video.addEventListener("seeked", () => {
 function enterCinemaMode() {
     document.body.classList.add("cinema-mode");
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-        document.documentElement.requestFullscreen().catch(() => {});
+        document.documentElement.requestFullscreen().then(() => {
+            if (screen.orientation && screen.orientation.lock) {
+                screen.orientation.lock("landscape").catch(() => {});
+            }
+        }).catch(() => {});
     }
 }
 
 function exitCinemaMode() {
     document.body.classList.remove("cinema-mode");
+    if (screen.orientation && screen.orientation.unlock) {
+        try { screen.orientation.unlock(); } catch (_) {}
+    }
     if (document.fullscreenElement && document.exitFullscreen) {
         document.exitFullscreen().catch(() => {});
     }
