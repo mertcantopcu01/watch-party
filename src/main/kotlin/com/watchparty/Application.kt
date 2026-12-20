@@ -88,7 +88,10 @@ fun Application.module() {
                 return@get
             }
 
-            val reqBuilder = HttpRequest.newBuilder().uri(URI.create(targetUrl)).GET()
+            val reqBuilder = HttpRequest.newBuilder()
+                .uri(URI.create(targetUrl))
+                .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+                .GET()
             call.request.headers[HttpHeaders.Range]?.let { reqBuilder.header("Range", it) }
 
             val upstream = httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofInputStream())
