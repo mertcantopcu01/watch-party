@@ -35,7 +35,73 @@ header {
 
 .status-bar {
     display: flex;
+    align-items: center;
     gap: 10px;
+}
+
+.btn-secondary {
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid #3f3f50;
+    background: #23232d;
+    color: #f1f1f1;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-secondary:hover {
+    background: #2e2e3b;
+}
+
+body.cinema-mode header,
+body.cinema-mode .video-controls-top {
+    display: none;
+}
+
+body.cinema-mode .player-section {
+    padding: 0;
+    background: #000;
+}
+
+body.cinema-mode .video-wrapper {
+    border-radius: 0;
+}
+
+body.cinema-mode video {
+    max-height: 100vh;
+}
+
+.cinema-exit-btn {
+    display: none;
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 50;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: rgba(24, 24, 31, 0.75);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    font-size: 0.8rem;
+    cursor: pointer;
+    opacity: 0.4;
+    transition: opacity 0.2s;
+}
+
+.cinema-exit-btn:hover {
+    opacity: 1;
+}
+
+body.cinema-mode .cinema-exit-btn {
+    display: block;
+}
+
+.chat-msg .timestamp {
+    font-size: 0.75rem;
+    color: #9ca3af;
+    margin-right: 6px;
+    font-family: monospace;
 }
 
 .badge {

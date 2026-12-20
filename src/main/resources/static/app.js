@@ -13,6 +13,8 @@ const video = document.getElementById("video-player");
 const chatMessages = document.getElementById("chat-messages");
 const chatForm = document.getElementById("chat-form");
 const chatInput = document.getElementById("chat-input");
+const cinemaBtn = document.getElementById("cinema-btn");
+const cinemaExitBtn = document.getElementById("cinema-exit-btn");
 
 let ws = null;
 let username = "Misafir";
@@ -60,7 +62,7 @@ function handleIncomingMessage(msg) {
     }
 
     if (msg.type === "chat") {
-        addChatMessage(msg.sender, msg.text);
+        addChatMessage(msg.sender, msg.text, msg.time);
         return;
     }
 
@@ -84,6 +86,7 @@ function handleIncomingMessage(msg) {
             videoUrlInput.value = msg.videoUrl;
             video.currentTime = 0;
             video.pause();
+            document.body.classList.add("cinema-mode");
             addSystemMessage(`${msg.sender} yeni bir film yükledi.`);
         } else if (msg.type === "play") {
             if (Math.abs(video.currentTime - msg.time) > 1.0) {
@@ -141,14 +144,41 @@ chatForm.addEventListener("submit", (e) => {
     e.preventDefault();
     const text = chatInput.value.trim();
     if (!text) return;
-    sendSync("chat", { text });
+    const currentVideoTime = video.src ? (video.currentTime || 0) : -1;
+    sendSync("chat", { text, time: currentVideoTime });
     chatInput.value = "";
 });
 
-function addChatMessage(sender, text) {
+cinemaBtn.addEventListener("click", () => {
+    document.body.classList.toggle("cinema-mode");
+});
+
+cinemaExitBtn.addEventListener("click", () => {
+    document.body.classList.remove("cinema-mode");
+});
+
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+        document.body.classList.remove("cinema-mode");
+    }
+});
+
+function formatVideoTime(seconds) {
+    if (seconds === undefined || seconds === null || seconds < 0 || isNaN(seconds)) return "";
+    const total = Math.floor(seconds);
+    const hrs = Math.floor(total / 3600);
+    const mins = Math.floor((total % 3600) / 60);
+    const secs = total % 60;
+    const mm = String(mins).padStart(2, "0");
+    const ss = String(secs).padStart(2, "0");
+    return hrs > 0 ? `${hrs}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+function addChatMessage(sender, text, videoTime) {
     const div = document.createElement("div");
     div.className = "chat-msg";
-    div.innerHTML = `<span class="sender"></span><span class="text"></span>`;
+    const timeStr = formatVideoTime(videoTime);
+    div.innerHTML = `${timeStr ? `<span class="timestamp">[${timeStr}]</span>` : ""}<span class="sender"></span><span class="text"></span>`;
     div.querySelector(".sender").textContent = sender + ":";
     div.querySelector(".text").textContent = text;
     chatMessages.appendChild(div);
