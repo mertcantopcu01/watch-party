@@ -18,6 +18,8 @@ const chatForm = document.getElementById("chat-form");
 const chatInput = document.getElementById("chat-input");
 const cinemaBtn = document.getElementById("cinema-btn");
 const cinemaExitBtn = document.getElementById("cinema-exit-btn");
+const seekBackBtn = document.getElementById("seek-back-btn");
+const seekFwdBtn = document.getElementById("seek-fwd-btn");
 
 let ws = null;
 let username = "Misafir";
@@ -180,6 +182,7 @@ function handleIncomingMessage(msg) {
                 if (Math.abs(video.currentTime - msg.time) > 1.0) video.currentTime = msg.time;
                 video.play().catch(() => {});
             }
+            addSystemMessage(`${msg.sender} videoyu başlattı.`);
         } else if (msg.type === "pause") {
             if (currentMode === "youtube" && ytPlayer && ytPlayer.pauseVideo) {
                 ytPlayer.seekTo(msg.time, true);
@@ -188,6 +191,7 @@ function handleIncomingMessage(msg) {
                 video.currentTime = msg.time;
                 video.pause();
             }
+            addSystemMessage(`${msg.sender} videoyu durdurdu.`);
         } else if (msg.type === "seek") {
             if (currentMode === "youtube" && ytPlayer && ytPlayer.seekTo) {
                 ytPlayer.seekTo(msg.time, true);
@@ -224,11 +228,17 @@ loadVideoBtn.addEventListener("click", () => {
 });
 
 video.addEventListener("play", () => {
-    if (!isRemoteAction) sendSync("play", { time: video.currentTime });
+    if (!isRemoteAction) {
+        sendSync("play", { time: video.currentTime });
+        addSystemMessage(`${username} videoyu başlattı.`);
+    }
 });
 
 video.addEventListener("pause", () => {
-    if (!isRemoteAction) sendSync("pause", { time: video.currentTime });
+    if (!isRemoteAction) {
+        sendSync("pause", { time: video.currentTime });
+        addSystemMessage(`${username} videoyu durdurdu.`);
+    }
 });
 
 video.addEventListener("seeked", () => {
@@ -279,9 +289,32 @@ document.addEventListener("fullscreenchange", () => {
     }
 });
 
+function seekBy(deltaSeconds) {
+    const current = getActiveTime();
+    if (current < 0) return;
+    const target = Math.max(0, current + deltaSeconds);
+    if (currentMode === "youtube" && ytPlayer && ytPlayer.seekTo) {
+        ytPlayer.seekTo(target, true);
+    } else {
+        video.currentTime = target;
+    }
+    sendSync("seek", { time: target });
+}
+
+seekBackBtn.addEventListener("click", () => seekBy(-5));
+seekFwdBtn.addEventListener("click", () => seekBy(5));
+
 document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
         exitCinemaMode();
+    } else if (document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "TEXTAREA") {
+        if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            seekBy(-5);
+        } else if (e.key === "ArrowRight") {
+            e.preventDefault();
+            seekBy(5);
+        }
     }
 });
 
