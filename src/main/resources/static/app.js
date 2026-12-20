@@ -1,5 +1,6 @@
 const joinModal = document.getElementById("join-modal");
 const usernameInput = document.getElementById("username-input");
+const roomInput = document.getElementById("room-input");
 const passwordInput = document.getElementById("password-input");
 const joinBtn = document.getElementById("join-btn");
 const joinError = document.getElementById("join-error");
@@ -90,9 +91,9 @@ function getActiveTime() {
     return video.src ? (video.currentTime || 0) : -1;
 }
 
-function connectWebSocket(password) {
+function connectWebSocket(room, password) {
     const protocol = location.protocol === "https:" ? "wss:" : "ws:";
-    const url = `${protocol}//${location.host}/ws?password=${encodeURIComponent(password)}&username=${encodeURIComponent(username)}`;
+    const url = `${protocol}//${location.host}/ws?room=${encodeURIComponent(room)}&password=${encodeURIComponent(password)}&username=${encodeURIComponent(username)}`;
     ws = new WebSocket(url);
 
     ws.onopen = () => {
@@ -206,13 +207,14 @@ function sendSync(type, extra = {}) {
 
 joinBtn.addEventListener("click", () => {
     const name = usernameInput.value.trim();
+    const room = roomInput.value.trim() || "genel";
     if (!name) {
         joinError.textContent = "Lütfen bir ad gir.";
         return;
     }
     username = name;
     joinError.textContent = "";
-    connectWebSocket(passwordInput.value);
+    connectWebSocket(room, passwordInput.value);
 });
 
 loadVideoBtn.addEventListener("click", () => {

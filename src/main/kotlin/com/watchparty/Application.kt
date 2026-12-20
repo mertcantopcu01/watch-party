@@ -54,6 +54,11 @@ class RoomState {
     }
 }
 
+class Room(val password: String?) {
+    val state = RoomState()
+    val sessions = ConcurrentHashMap<DefaultWebSocketServerSession, String>()
+}
+
 fun main() {
     val port = System.getenv("PORT")?.toIntOrNull() ?: 8080
     embeddedServer(Netty, port = port, host = "0.0.0.0", module = Application::module)
@@ -71,9 +76,8 @@ fun Application.module() {
         masking = false
     }
 
-    val roomPassword = System.getenv("ROOM_PASSWORD")?.takeIf { it.isNotBlank() }
-    val sessions = ConcurrentHashMap<DefaultWebSocketServerSession, String>()
-    val roomState = RoomState()
+    val defaultPassword = System.getenv("ROOM_PASSWORD")?.takeIf { it.isNotBlank() }
+    val rooms = ConcurrentHashMap<String, Room>()
     val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     val httpClient = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build()
 
@@ -128,13 +132,21 @@ fun Application.module() {
         }
 
         webSocket("/ws") {
-            val password = call.request.queryParameters["password"]
+            val roomName = call.request.queryParameters["room"]?.trim()?.lowercase()?.takeIf { it.isNotBlank() } ?: "genel"
+            val password = call.request.queryParameters["password"]?.takeIf { it.isNotBlank() }
             val username = call.request.queryParameters["username"]?.takeIf { it.isNotBlank() } ?: "Misafir"
-            if (roomPassword != null && password != roomPassword) {
+
+            val room = rooms.computeIfAbsent(roomName) {
+                Room(password ?: defaultPassword)
+            }
+
+            if (room.password != null && password != room.password) {
                 close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "Yanlis sifre"))
                 return@webSocket
             }
 
+            val sessions = room.sessions
+            val roomState = room.state
             sessions[this] = username
             try {
                 val userList = sessions.values.toList()
@@ -181,11 +193,15 @@ fun Application.module() {
                 }
             } finally {
                 sessions.remove(this)
-                val userList = sessions.values.toList()
-                val userCountMsg = json.encodeToString(
-                    SyncMessage(type = "users", userCount = sessions.size, users = userList)
-                )
-                sessions.keys.forEach { runCatching { it.send(userCountMsg) } }
+                if (sessions.isEmpty()) {
+                    rooms.remove(roomName, room)
+                } else {
+                    val userList = sessions.values.toList()
+                    val userCountMsg = json.encodeToString(
+                        SyncMessage(type = "users", userCount = sessions.size, users = userList)
+                    )
+                    sessions.keys.forEach { runCatching { it.send(userCountMsg) } }
+                }
             }
         }
     }
