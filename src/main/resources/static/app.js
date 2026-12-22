@@ -9,6 +9,8 @@ const connectionStatus = document.getElementById("connection-status");
 const userCountEl = document.getElementById("user-count");
 const usersDropdown = document.getElementById("users-dropdown");
 const videoUrlInput = document.getElementById("video-url-input");
+const subtitleUrlInput = document.getElementById("subtitle-url-input");
+const subtitleTrack = document.getElementById("subtitle-track");
 const loadVideoBtn = document.getElementById("load-video-btn");
 const video = document.getElementById("video-player");
 const ytPlayerContainer = document.getElementById("yt-player");
@@ -146,6 +148,15 @@ function handleIncomingMessage(msg) {
         return;
     }
 
+    if (msg.type === "change_subtitle") {
+        subtitleUrlInput.value = msg.text || "";
+        subtitleTrack.src = msg.text ? toProxyUrl(msg.text) : "";
+        if (video.textTracks && video.textTracks[0]) {
+            video.textTracks[0].mode = msg.text ? "showing" : "disabled";
+        }
+        return;
+    }
+
     isRemoteAction = true;
     try {
         if (msg.type === "sync_state") {
@@ -225,6 +236,10 @@ loadVideoBtn.addEventListener("click", () => {
     const url = videoUrlInput.value.trim();
     if (!url) return;
     sendSync("change_video", { videoUrl: url });
+    const subUrl = subtitleUrlInput.value.trim();
+    if (subUrl) {
+        sendSync("change_subtitle", { text: subUrl });
+    }
 });
 
 video.addEventListener("play", () => {

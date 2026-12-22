@@ -44,10 +44,12 @@
             <section class="player-section">
                 <div class="video-controls-top">
                     <input type="url" id="video-url-input" placeholder="Film linkini (.mp4) veya YouTube linkini buraya yapıştır">
+                    <input type="url" id="subtitle-url-input" placeholder="Altyazı linki (.vtt - isteğe bağlı)">
                     <button id="load-video-btn">Filmi Yükle</button>
                 </div>
                 <div class="video-wrapper">
                     <video id="video-player" controls playsinline>
+                        <track id="subtitle-track" kind="subtitles" srclang="tr" label="Türkçe" default>
                         Tarayıcın video oynatmayı desteklemiyor.
                     </video>
                     <div id="yt-player" class="hidden"></div>
