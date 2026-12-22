@@ -12,6 +12,9 @@ import io.ktor.server.routing.*
 import io.ktor.server.websocket.*
 import io.ktor.utils.io.*
 import io.ktor.websocket.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -19,6 +22,7 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.seconds
 
@@ -61,8 +65,15 @@ class Room(val password: String?) {
 
 fun main() {
     val port = System.getenv("PORT")?.toIntOrNull() ?: 8080
-    embeddedServer(Netty, port = port, host = "0.0.0.0", module = Application::module)
-        .start(wait = true)
+    embeddedServer(Netty, configure = {
+        connector {
+            this.port = port
+            this.host = "0.0.0.0"
+        }
+        connectionGroupSize = 1
+        workerGroupSize = 2
+        callGroupSize = 2
+    }, module = Application::module).start(wait = true)
 }
 
 fun Application.module() {
@@ -79,7 +90,10 @@ fun Application.module() {
     val defaultPassword = System.getenv("ROOM_PASSWORD")?.takeIf { it.isNotBlank() }
     val rooms = ConcurrentHashMap<String, Room>()
     val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
-    val httpClient = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build()
+    val httpClient = HttpClient.newBuilder()
+        .followRedirects(HttpClient.Redirect.NORMAL)
+        .connectTimeout(Duration.ofSeconds(15))
+        .build()
 
     routing {
         get("/health") {
@@ -96,10 +110,13 @@ fun Application.module() {
             val reqBuilder = HttpRequest.newBuilder()
                 .uri(URI.create(targetUrl))
                 .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+                .timeout(Duration.ofSeconds(30))
                 .GET()
             call.request.headers[HttpHeaders.Range]?.let { reqBuilder.header("Range", it) }
 
-            val upstream = httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofInputStream())
+            val upstream = withContext(Dispatchers.IO) {
+                httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofInputStream())
+            }
             val status = HttpStatusCode.fromValue(upstream.statusCode())
 
             if (targetUrl.contains(".vtt", ignoreCase = true)) {
@@ -119,15 +136,22 @@ fun Application.module() {
                 call.response.headers.append(HttpHeaders.ContentLength, it)
             }
 
-            call.respondBytesWriter(status = status) {
-                upstream.body().use { input ->
-                    val buffer = ByteArray(64 * 1024)
-                    while (true) {
-                        val read = input.read(buffer)
-                        if (read == -1) break
-                        writeFully(buffer, 0, read)
+            try {
+                call.respondBytesWriter(status = status) {
+                    upstream.body().use { input ->
+                        val buffer = ByteArray(16 * 1024)
+                        while (true) {
+                            val read = withContext(Dispatchers.IO) { input.read(buffer) }
+                            if (read == -1) break
+                            writeFully(buffer, 0, read)
+                        }
                     }
                 }
+            } catch (e: CancellationException) {
+                runCatching { upstream.body().close() }
+                throw e
+            } catch (_: Exception) {
+                runCatching { upstream.body().close() }
             }
         }
 
@@ -169,13 +193,15 @@ fun Application.module() {
                 val userCountMsg = json.encodeToString(
                     SyncMessage(type = "users", userCount = sessions.size, users = userList)
                 )
-                sessions.keys.forEach { it.send(userCountMsg) }
+                sessions.keys.forEach { runCatching { it.send(userCountMsg) } }
 
                 for (frame in incoming) {
                     if (frame !is Frame.Text) continue
                     val msg = runCatching {
                         json.decodeFromString<SyncMessage>(frame.readText())
                     }.getOrNull() ?: continue
+
+                    if (msg.type == "ping") continue
 
                     when (msg.type) {
                         "play" -> roomState.update(isPlaying = true, time = msg.time)

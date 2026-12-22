@@ -164,6 +164,10 @@ function updateUsersUI(count, users) {
 }
 
 function handleIncomingMessage(msg) {
+    if (msg.type === "ping" || msg.type === "pong") {
+        return;
+    }
+
     if (msg.type === "users") {
         updateUsersUI(msg.userCount, msg.users);
         return;
@@ -187,20 +191,22 @@ function handleIncomingMessage(msg) {
     try {
         if (msg.type === "sync_state") {
             updateUsersUI(msg.userCount, msg.users);
-            if (msg.videoUrl && videoUrlInput.value !== msg.videoUrl) {
-                loadMedia(msg.videoUrl);
-                videoUrlInput.value = msg.videoUrl;
-            }
-            if (currentMode === "youtube" && ytPlayer && ytPlayer.seekTo) {
-                ytPlayer.seekTo(msg.time, true);
-                if (msg.isPlaying) ytPlayer.playVideo();
-                else ytPlayer.pauseVideo();
-            } else {
-                if (Math.abs(video.currentTime - msg.time) > 1.5) {
-                    video.currentTime = msg.time;
+            if (msg.videoUrl) {
+                if (videoUrlInput.value !== msg.videoUrl) {
+                    loadMedia(msg.videoUrl);
+                    videoUrlInput.value = msg.videoUrl;
                 }
-                if (msg.isPlaying) video.play().catch(() => {});
-                else video.pause();
+                if (currentMode === "youtube" && ytPlayer && ytPlayer.seekTo) {
+                    ytPlayer.seekTo(msg.time, true);
+                    if (msg.isPlaying) ytPlayer.playVideo();
+                    else ytPlayer.pauseVideo();
+                } else {
+                    if (Math.abs(video.currentTime - msg.time) > 1.5) {
+                        video.currentTime = msg.time;
+                    }
+                    if (msg.isPlaying) video.play().catch(() => {});
+                    else video.pause();
+                }
             }
         } else if (msg.type === "change_video") {
             loadMedia(msg.videoUrl);
