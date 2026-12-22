@@ -102,8 +102,12 @@ fun Application.module() {
             val upstream = httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofInputStream())
             val status = HttpStatusCode.fromValue(upstream.statusCode())
 
-            upstream.headers().firstValue("content-type").ifPresent {
-                call.response.headers.append(HttpHeaders.ContentType, it)
+            if (targetUrl.contains(".vtt", ignoreCase = true)) {
+                call.response.headers.append(HttpHeaders.ContentType, "text/vtt; charset=utf-8")
+            } else {
+                upstream.headers().firstValue("content-type").ifPresent {
+                    call.response.headers.append(HttpHeaders.ContentType, it)
+                }
             }
             upstream.headers().firstValue("content-range").ifPresent {
                 call.response.headers.append(HttpHeaders.ContentRange, it)
