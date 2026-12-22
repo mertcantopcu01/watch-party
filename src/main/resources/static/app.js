@@ -25,6 +25,10 @@ const seekFwdBtn = document.getElementById("seek-fwd-btn");
 
 let ws = null;
 let username = "Misafir";
+let lastRoom = "genel";
+let lastPassword = "";
+let heartbeatTimer = null;
+let reconnectTimer = null;
 let isRemoteAction = false;
 let currentMode = "mp4"; // "mp4" | "youtube"
 let ytPlayer = null;
@@ -96,6 +100,16 @@ function getActiveTime() {
 }
 
 function connectWebSocket(room, password) {
+    lastRoom = room;
+    lastPassword = password;
+    if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+    }
+    if (heartbeatTimer) {
+        clearInterval(heartbeatTimer);
+        heartbeatTimer = null;
+    }
     const protocol = location.protocol === "https:" ? "wss:" : "ws:";
     const url = `${protocol}//${location.host}/ws?room=${encodeURIComponent(room)}&password=${encodeURIComponent(password)}&username=${encodeURIComponent(username)}`;
     ws = new WebSocket(url);
@@ -105,16 +119,28 @@ function connectWebSocket(room, password) {
         connectionStatus.textContent = "Bağlı";
         connectionStatus.className = "badge online";
         addSystemMessage("Odaya bağlandın!");
+        heartbeatTimer = setInterval(() => {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: "ping", sender: username }));
+            }
+        }, 20000);
     };
 
     ws.onclose = (event) => {
+        if (heartbeatTimer) {
+            clearInterval(heartbeatTimer);
+            heartbeatTimer = null;
+        }
         connectionStatus.textContent = "Bağlı değil";
         connectionStatus.className = "badge offline";
         if (event.code === 1008) {
             joinModal.classList.remove("hidden");
             joinError.textContent = "Oda şifresi yanlış!";
         } else {
-            addSystemMessage("Bağlantı koptu. Sayfayı yenileyebilirsin.");
+            addSystemMessage("Bağlantı koptu, yeniden bağlanılıyor...");
+            reconnectTimer = setTimeout(() => {
+                connectWebSocket(lastRoom, lastPassword);
+            }, 2000);
         }
     };
 
