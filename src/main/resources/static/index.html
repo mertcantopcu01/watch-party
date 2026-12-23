@@ -6,31 +6,43 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Sinema">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
     <title>Sinema</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div id="join-modal" class="modal">
+    <!-- Lobby Screen -->
+    <div id="lobby-screen" class="lobby-screen">
+        <header class="lobby-header">
+            <div class="logo">🎬 Sinema</div>
+            <div class="lobby-actions">
+                <button id="refresh-rooms-btn" type="button" class="btn-secondary">↻ Yenile</button>
+                <button id="open-create-modal-btn" type="button">+ Oda Oluştur</button>
+            </div>
+        </header>
+        <div class="lobby-content">
+            <div id="open-rooms-list" class="lobby-rooms-grid">
+                <div class="empty-lobby">Odalar yükleniyor...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create / Join Modal (hidden by default) -->
+    <div id="join-modal" class="modal hidden">
         <div class="modal-card">
-            <h2>🎬 Sinema</h2>
-            <div id="open-rooms-box" class="open-rooms-box">
-                <div class="open-rooms-header">
-                    <span>Açık Odalar</span>
-                    <button id="refresh-rooms-btn" type="button" class="btn-mini">↻ Yenile</button>
-                </div>
-                <div id="open-rooms-list" class="open-rooms-list">
-                    <div class="empty-rooms">Odalar yükleniyor...</div>
-                </div>
+            <div class="modal-header">
+                <h2 id="modal-title">🎬 Oda Oluştur</h2>
+                <button id="close-modal-btn" type="button" class="btn-mini">✕</button>
             </div>
             <input type="text" id="username-input" placeholder="Adın (ör. Mert)" maxlength="20">
             <input type="text" id="room-input" placeholder="Oda Adı (ör. sinema)" maxlength="30">
             <input type="password" id="password-input" placeholder="Oda Şifresi (yoksa boş bırak)">
-            <button id="join-btn">Oda Oluştur / Katıl</button>
+            <button id="join-btn">Oda Oluştur</button>
             <p id="join-error" class="error"></p>
         </div>
     </div>
 
-    <div class="app-container">
+    <div id="app-container" class="app-container hidden">
         <button id="cinema-exit-btn" class="cinema-exit-btn">✕ Sinema Modundan Çık (Esc)</button>
         <header>
             <div class="logo">🎬 Sinema</div>

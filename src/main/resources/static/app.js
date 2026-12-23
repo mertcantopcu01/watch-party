@@ -1,3 +1,8 @@
+const lobbyScreen = document.getElementById("lobby-screen");
+const appContainer = document.getElementById("app-container");
+const openCreateModalBtn = document.getElementById("open-create-modal-btn");
+const closeModalBtn = document.getElementById("close-modal-btn");
+const modalTitle = document.getElementById("modal-title");
 const joinModal = document.getElementById("join-modal");
 const usernameInput = document.getElementById("username-input");
 const roomInput = document.getElementById("room-input");
@@ -7,32 +12,57 @@ const joinError = document.getElementById("join-error");
 const openRoomsList = document.getElementById("open-rooms-list");
 const refreshRoomsBtn = document.getElementById("refresh-rooms-btn");
 
+function openModal(mode, presetRoom = "") {
+    joinError.textContent = "";
+    if (mode === "join") {
+        modalTitle.textContent = `🎬 ${presetRoom} Odasına Katıl`;
+        roomInput.value = presetRoom;
+        roomInput.readOnly = true;
+        joinBtn.textContent = "Odaya Katıl";
+    } else {
+        modalTitle.textContent = "🎬 Oda Oluştur";
+        roomInput.value = "";
+        roomInput.readOnly = false;
+        joinBtn.textContent = "Oda Oluştur";
+    }
+    passwordInput.value = "";
+    joinModal.classList.remove("hidden");
+    if (!usernameInput.value.trim()) usernameInput.focus();
+    else if (mode === "create") roomInput.focus();
+    else passwordInput.focus();
+}
+
+openCreateModalBtn.addEventListener("click", () => openModal("create"));
+closeModalBtn.addEventListener("click", () => joinModal.classList.add("hidden"));
+
 async function loadOpenRooms() {
     try {
         const res = await fetch("/api/rooms");
         const rooms = await res.json();
         if (!Array.isArray(rooms) || rooms.length === 0) {
-            openRoomsList.innerHTML = `<div class="empty-rooms">Şu an açık oda yok — aşağıdan yeni oda oluşturabilirsin.</div>`;
-            joinBtn.textContent = "Oda Oluştur";
+            openRoomsList.innerHTML = `<div class="empty-lobby">Şu an açık oda yok. Sağ üstteki <strong>+ Oda Oluştur</strong> butonuna basarak yeni bir oda açabilirsin.</div>`;
             return;
         }
-        joinBtn.textContent = "Oda Oluştur / Katıl";
         openRoomsList.innerHTML = "";
         rooms.forEach((r) => {
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "room-item";
-            btn.innerHTML = `<span>🎬 ${r.name.replace(/</g, "&lt;")}</span><span class="room-meta">${r.userCount} kişi ${r.hasPassword ? "🔒" : "🔓"}</span>`;
-            btn.addEventListener("click", () => {
-                roomInput.value = r.name;
-                joinBtn.textContent = "Odaya Katıl";
-                if (!usernameInput.value.trim()) usernameInput.focus();
-                else if (r.hasPassword) passwordInput.focus();
-            });
-            openRoomsList.appendChild(btn);
+            const card = document.createElement("button");
+            card.type = "button";
+            card.className = "room-card";
+            card.innerHTML = `
+                <div class="room-card-top">
+                    <span>🎬 ${r.name.replace(/</g, "&lt;")}</span>
+                    <span>${r.hasPassword ? "🔒" : "🔓"}</span>
+                </div>
+                <div class="room-card-bottom">
+                    <span>👥 ${r.userCount} kişi izliyor</span>
+                    <span style="color:#fb7185;font-weight:600;">Katıl →</span>
+                </div>
+            `;
+            card.addEventListener("click", () => openModal("join", r.name));
+            openRoomsList.appendChild(card);
         });
     } catch (_) {
-        openRoomsList.innerHTML = `<div class="empty-rooms">Odalar alınamadı.</div>`;
+        openRoomsList.innerHTML = `<div class="empty-lobby">Odalar alınamadı, tekrar dene.</div>`;
     }
 }
 
@@ -150,6 +180,8 @@ function connectWebSocket(room, password) {
 
     ws.onopen = () => {
         joinModal.classList.add("hidden");
+        lobbyScreen.classList.add("hidden");
+        appContainer.classList.remove("hidden");
         connectionStatus.textContent = "Bağlı";
         connectionStatus.className = "badge online";
         addSystemMessage("Odaya bağlandın!");
