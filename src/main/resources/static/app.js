@@ -153,6 +153,7 @@ function connectWebSocket(room, password) {
 function toProxyUrl(rawUrl) {
     if (!rawUrl) return "";
     if (rawUrl.startsWith("/proxy?")) return rawUrl;
+    if (rawUrl.includes("mertcantopcu.com.tr")) return rawUrl;
     return `/proxy?url=${encodeURIComponent(rawUrl)}`;
 }
 
