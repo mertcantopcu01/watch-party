@@ -4,6 +4,40 @@ const roomInput = document.getElementById("room-input");
 const passwordInput = document.getElementById("password-input");
 const joinBtn = document.getElementById("join-btn");
 const joinError = document.getElementById("join-error");
+const openRoomsList = document.getElementById("open-rooms-list");
+const refreshRoomsBtn = document.getElementById("refresh-rooms-btn");
+
+async function loadOpenRooms() {
+    try {
+        const res = await fetch("/api/rooms");
+        const rooms = await res.json();
+        if (!Array.isArray(rooms) || rooms.length === 0) {
+            openRoomsList.innerHTML = `<div class="empty-rooms">Şu an açık oda yok — aşağıdan yeni oda oluşturabilirsin.</div>`;
+            joinBtn.textContent = "Oda Oluştur";
+            return;
+        }
+        joinBtn.textContent = "Oda Oluştur / Katıl";
+        openRoomsList.innerHTML = "";
+        rooms.forEach((r) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "room-item";
+            btn.innerHTML = `<span>🎬 ${r.name.replace(/</g, "&lt;")}</span><span class="room-meta">${r.userCount} kişi ${r.hasPassword ? "🔒" : "🔓"}</span>`;
+            btn.addEventListener("click", () => {
+                roomInput.value = r.name;
+                joinBtn.textContent = "Odaya Katıl";
+                if (!usernameInput.value.trim()) usernameInput.focus();
+                else if (r.hasPassword) passwordInput.focus();
+            });
+            openRoomsList.appendChild(btn);
+        });
+    } catch (_) {
+        openRoomsList.innerHTML = `<div class="empty-rooms">Odalar alınamadı.</div>`;
+    }
+}
+
+refreshRoomsBtn.addEventListener("click", loadOpenRooms);
+loadOpenRooms();
 
 const connectionStatus = document.getElementById("connection-status");
 const userCountEl = document.getElementById("user-count");

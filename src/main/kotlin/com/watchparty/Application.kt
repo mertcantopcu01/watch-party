@@ -58,6 +58,13 @@ class RoomState {
     }
 }
 
+@Serializable
+data class RoomSummary(
+    val name: String,
+    val userCount: Int,
+    val hasPassword: Boolean
+)
+
 class Room(val password: String?) {
     val state = RoomState()
     val sessions = ConcurrentHashMap<DefaultWebSocketServerSession, String>()
@@ -98,6 +105,15 @@ fun Application.module() {
     routing {
         get("/health") {
             call.respondText("OK", ContentType.Text.Plain)
+        }
+
+        get("/api/rooms") {
+            val list = rooms.entries.mapNotNull { (name, room) ->
+                val count = room.sessions.size
+                if (count > 0) RoomSummary(name = name, userCount = count, hasPassword = room.password != null)
+                else null
+            }.sortedByDescending { it.userCount }
+            call.respond(list)
         }
 
         get("/proxy") {

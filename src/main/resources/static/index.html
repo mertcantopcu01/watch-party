@@ -5,21 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="DenizMert">
-    <link rel="apple-touch-icon" href="icon.jpg">
-    <link rel="icon" type="image/jpeg" href="icon.jpg">
-    <title>DenizMert</title>
+    <meta name="apple-mobile-web-app-title" content="Sinema">
+    <title>Sinema</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div id="join-modal" class="modal">
         <div class="modal-card">
-            <h2>🎬 Bizim Sinema</h2>
-            <p>Odaya katılmak veya yeni oda kurmak için bilgileri gir.</p>
+            <h2>🎬 Sinema</h2>
+            <div id="open-rooms-box" class="open-rooms-box">
+                <div class="open-rooms-header">
+                    <span>Açık Odalar</span>
+                    <button id="refresh-rooms-btn" type="button" class="btn-mini">↻ Yenile</button>
+                </div>
+                <div id="open-rooms-list" class="open-rooms-list">
+                    <div class="empty-rooms">Odalar yükleniyor...</div>
+                </div>
+            </div>
             <input type="text" id="username-input" placeholder="Adın (ör. Mert)" maxlength="20">
-            <input type="text" id="room-input" placeholder="Oda Adı (ör. denizmert)" maxlength="30">
+            <input type="text" id="room-input" placeholder="Oda Adı (ör. sinema)" maxlength="30">
             <input type="password" id="password-input" placeholder="Oda Şifresi (yoksa boş bırak)">
-            <button id="join-btn">Odaya Katıl</button>
+            <button id="join-btn">Oda Oluştur / Katıl</button>
             <p id="join-error" class="error"></p>
         </div>
     </div>
@@ -27,7 +33,7 @@
     <div class="app-container">
         <button id="cinema-exit-btn" class="cinema-exit-btn">✕ Sinema Modundan Çık (Esc)</button>
         <header>
-            <div class="logo">🎬 Bizim Sinema</div>
+            <div class="logo">🎬 Sinema</div>
             <div class="status-bar">
                 <button id="seek-back-btn" class="btn-secondary">⏪ -5sn</button>
                 <button id="seek-fwd-btn" class="btn-secondary">+5sn ⏩</button>

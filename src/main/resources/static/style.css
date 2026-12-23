@@ -329,6 +329,79 @@ video {
     font-size: 16px;
 }
 
+.open-rooms-box {
+    background: #121218;
+    border: 1px solid #2a2a35;
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.open-rooms-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    color: #a1a1aa;
+    font-weight: 600;
+}
+
+.btn-mini {
+    padding: 3px 8px;
+    font-size: 0.78rem;
+    background: #23232d;
+    border: 1px solid #353545;
+    border-radius: 6px;
+    color: #e4e4e7;
+    cursor: pointer;
+}
+
+.btn-mini:hover {
+    background: #323240;
+}
+
+.open-rooms-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 130px;
+    overflow-y: auto;
+}
+
+.room-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #1d1d26;
+    border: 1px solid #2e2e3d;
+    color: #f4f4f5;
+    font-size: 0.88rem;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.2s, background 0.2s;
+}
+
+.room-item:hover {
+    border-color: #e11d48;
+    background: #252532;
+}
+
+.room-meta {
+    font-size: 0.78rem;
+    color: #a1a1aa;
+}
+
+.empty-rooms {
+    font-size: 0.84rem;
+    color: #9ca3af;
+    text-align: center;
+    padding: 6px 0;
+}
+
 .error {
     color: #fca5a5;
     font-size: 0.85rem;
